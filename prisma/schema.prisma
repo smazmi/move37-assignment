@@ -1,0 +1,59 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          Int      @id @default(autoincrement())
+  name        String
+  email       String   @unique
+  passwordHash String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  polls       Poll[]
+  votes       Vote[]
+
+  @@map("users")
+}
+
+model Poll {
+  id          Int         @id @default(autoincrement())
+  question    String
+  isPublished Boolean     @default(false)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  creatorId   Int
+  creator     User        @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  options     PollOption[]
+
+  @@map("polls")
+}
+
+model PollOption {
+  id      Int         @id @default(autoincrement())
+  text    String
+  pollId  Int
+  poll    Poll        @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  votes   Vote[]
+
+  @@map("poll_options")
+}
+
+model Vote {
+  id           Int        @id @default(autoincrement())
+  userId       Int
+  pollOptionId Int
+  createdAt    DateTime   @default(now())
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pollOption   PollOption @relation(fields: [pollOptionId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, pollOptionId], name: "unique_user_poll_option_vote")
+  @@map("votes")
+}
